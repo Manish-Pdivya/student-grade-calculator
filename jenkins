@@ -22,11 +22,15 @@ pipeline {
         }
 
         stage('Docker Image Build') {
-            steps {
-                echo 'Building Docker image...'
-                bat 'docker build -t manishpaiml/jen-doc:build-%BUILD_NUMBER% .'
-            }
-        }
+    steps {
+        echo 'Building Docker image...'
+
+        bat '''
+        set DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine
+        docker build -t manishpaiml/jen-doc:build-3 .
+        '''
+    }
+}
 
         stage('Docker Image Tagging') {
             steps {
