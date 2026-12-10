@@ -9,6 +9,7 @@ pipeline {
 
     stages {
 
+        // Stage 1: Checkout source code from GitHub
         stage('Checkout') {
             steps {
                 git branch: 'main',
@@ -16,6 +17,7 @@ pipeline {
             }
         }
 
+        // Stage 2: Build Java application using Maven
         stage('Application Build') {
             steps {
                 echo 'Building Java application...'
@@ -23,6 +25,7 @@ pipeline {
             }
         }
 
+        // Stage 3: Build Docker image
         stage('Docker Image Build') {
             steps {
                 echo 'Building Docker image...'
@@ -34,6 +37,7 @@ pipeline {
             }
         }
 
+        // Stage 4: Tag Docker image as latest
         stage('Docker Image Tagging') {
             steps {
                 echo 'Tagging Docker image...'
@@ -45,22 +49,36 @@ pipeline {
             }
         }
 
+        // Stage 5: Login and push images to Docker Hub
         stage('Push to Docker Hub') {
             steps {
-                echo 'Pushing Docker image to Docker Hub...'
+                echo 'Logging in and pushing Docker image to Docker Hub...'
 
-                bat '''
-                    set DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine
-                    docker push %DOCKER_IMAGE%:%IMAGE_TAG%
-                    docker push %DOCKER_IMAGE%:latest
-                '''
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    bat '''
+                        set DOCKER_HOST=npipe:////./pipe/dockerDesktopLinuxEngine
+
+                        echo %DOCKERHUB_TOKEN% | docker login -u %DOCKERHUB_USER% --password-stdin
+
+                        docker push %DOCKER_IMAGE%:%IMAGE_TAG%
+                        docker push %DOCKER_IMAGE%:latest
+
+                        docker logout
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Docker image successfully pushed to Docker Hub!'
+            echo 'Application built and Docker images successfully pushed to Docker Hub!'
         }
 
         failure {
