@@ -1,6 +1,4 @@
 .git
-.github
-target
-.classpath
-.project
-.settings
+.gitignore
+.idea
+.vscode
